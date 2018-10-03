@@ -1,5 +1,3 @@
-# Code Generation
-
 Under the hood we use [WAVM](https://github.com/WAVM/WAVM) to execute WebAssembly. WAVM uses the following approach for executing wasm:
 
 - Take in wasm binary or text format
