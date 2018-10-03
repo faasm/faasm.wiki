@@ -1,5 +1,3 @@
-# Installation, Configuration and Development
-
 Below are instructions for building, testing and developing.
 
 The local development process is a bit rough around the edges at the moment but can be improved in future.
