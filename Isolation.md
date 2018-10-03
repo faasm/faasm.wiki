@@ -1,5 +1,3 @@
-# Isolation
-
 ## System Calls
 
 Integration between users' functions and the underlying hosts happens at the syscall level, hence we are able to whitelist and virtualise the syscalls we wish to support. This gives fine-grained control over what functions can do, and makes the job of isolating them much easier.
