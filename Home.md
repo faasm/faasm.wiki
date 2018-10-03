@@ -1,5 +1,3 @@
-# Faasm Wiki
-
 Welcome to the Faasm wiki. Below are some useful links:
 
 - [Toolchain](toolchain) - set-up and usage of the wasm toolchain.
