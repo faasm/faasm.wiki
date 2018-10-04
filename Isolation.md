@@ -28,7 +28,7 @@ For now we just don't implement many I/O-related syscalls, but this may change i
 
 ## Testing network rate limiting
 
-To test network rate limiting we want to check both ingress and egress. To do both we can use `iperf`.
+To test network rate limiting we want to check both ingress and egress. To do both we can use `iperf3` (_not_ `iperf`).
 
 First of all we want to check that the `tc` rules are set up:
 
@@ -46,29 +46,82 @@ sudo ip netns exec faasm1 tc class show dev faasmp1
 
 ### egress
 
-Set up an `iperf` server (`iperf -s`) on a remote host, e.g. `146.179.131.174`. We can then check our normal speed from the host:
+Set up an `iperf3` server (`iperf3 -s`) on a remote host, e.g. `146.179.131.174`. We can then check our normal speed from the host:
 
 ```
-iperf -c 146.179.131.174
+iperf3 -c 146.179.131.174
 ```
 
 This shows something like:
 
 ```
-...
-[ ID] Interval       Transfer     Bandwidth
-[  3]  0.0-10.0 sec   872 MBytes   731 Mbits/sec
+Connecting to host 146.179.131.174, port 5201
+[  4] local 146.169.26.164 port 39100 connected to 146.179.131.174 port 5201
+[ ID] Interval           Transfer     Bandwidth       Retr  Cwnd
+[  4]   0.00-1.00   sec  85.3 MBytes   715 Mbits/sec    0    375 KBytes       
+[  4]   1.00-2.00   sec  84.9 MBytes   712 Mbits/sec    0    390 KBytes       
+[  4]   2.00-3.00   sec  87.7 MBytes   736 Mbits/sec    0    390 KBytes       
+[  4]   3.00-4.00   sec  90.4 MBytes   758 Mbits/sec    0    390 KBytes       
+[  4]   4.00-5.00   sec  88.3 MBytes   741 Mbits/sec    0    390 KBytes       
 ```
 
 Now we run the same from within the namespace:
 
 ```
-sudo ip netns exec faasm1 iperf -c 146.179.131.174
+sudo ip netns exec faasm1 iperf3 -c 146.179.131.174
 ```
 
-And get the following:
+And get the following (much slower):
 
 ```
-...
+Connecting to host 146.179.131.174, port 5201
+[  4] local 10.200.1.2 port 46510 connected to 146.179.131.174 port 5201
+[ ID] Interval           Transfer     Bandwidth       Retr  Cwnd
+[  4]   0.00-1.00   sec   395 KBytes  3.23 Mbits/sec    0   43.8 KBytes       
+[  4]   1.00-2.00   sec   127 KBytes  1.04 Mbits/sec    0   43.8 KBytes       
+[  4]   2.00-3.00   sec   127 KBytes  1.04 Mbits/sec    0   43.8 KBytes       
+[  4]   3.00-4.00   sec   127 KBytes  1.04 Mbits/sec    0   43.8 KBytes       
+[  4]   4.00-5.00   sec  63.6 KBytes   521 Kbits/sec    0   43.8 KBytes   
+```
 
+# ingress
+
+For ingress we can do the same trick but with the `-R` or `--reverse` option for `iperf3`. I.e.
+
+```
+iperf3 -R -c 146.179.131.174
+```
+
+Gives 
+
+```
+Connecting to host 146.179.131.174, port 5201
+Reverse mode, remote host 146.179.131.174 is sending
+[  4] local 146.169.26.164 port 39110 connected to 146.179.131.174 port 5201
+[ ID] Interval           Transfer     Bandwidth
+[  4]   0.00-1.00   sec   112 MBytes   937 Mbits/sec                  
+[  4]   1.00-2.00   sec   112 MBytes   941 Mbits/sec                  
+[  4]   2.00-3.00   sec   112 MBytes   941 Mbits/sec                  
+[  4]   3.00-4.00   sec   112 MBytes   941 Mbits/sec                  
+[  4]   4.00-5.00   sec   112 MBytes   941 Mbits/sec        
+```
+
+And from within the namespace:
+
+```
+sudo ip netns exec faasm1 iperf3 -R -c 146.179.131.174
+```
+
+Gives 
+
+```
+Connecting to host 146.179.131.174, port 5201
+Reverse mode, remote host 146.179.131.174 is sending
+[  4] local 10.200.1.2 port 46530 connected to 146.179.131.174 port 5201
+[ ID] Interval           Transfer     Bandwidth
+[  4]   0.00-1.00   sec   164 KBytes  1.34 Mbits/sec                  
+[  4]   1.00-2.00   sec   116 KBytes   950 Kbits/sec                  
+[  4]   2.00-3.00   sec   115 KBytes   938 Kbits/sec                  
+[  4]   3.00-4.00   sec   119 KBytes   973 Kbits/sec                  
+[  4]   4.00-5.00   sec   117 KBytes   961 Kbits/sec                  
 ```
