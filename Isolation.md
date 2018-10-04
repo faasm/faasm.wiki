@@ -23,3 +23,52 @@ To control network usage we can use the `net_cls` cgroup and `tc`. Threads opera
 A filesystem doesn't make much sense in a serverless environment given that functions may run on different machines on every invocation. Hence the role of a filesystem in a serverless environment is undefined. The need for other types of I/O in a serverless environment is also relatively undefined. 
 
 For now we just don't implement many I/O-related syscalls, but this may change in future.
+
+# Testing
+
+## Testing network rate limiting
+
+To test network rate limiting we want to check both ingress and egress. To do both we can use `iperf`.
+
+First of all we want to check that the `tc` rules are set up:
+
+```
+# Check ingress qdisc (i.e. egress on interface outside the namespace)
+sudo tc qdisc show dev faasm1
+# Check rate limit
+sudo tc class show dev faasm1
+
+# Check egress qdisc (inside the namespace)
+sudo ip netns exec faasm1 tc qdisc show dev faasmp1
+# Check rate limit
+sudo ip netns exec faasm1 tc class show dev faasmp1
+```
+
+### egress
+
+Set up an `iperf` server (`iperf -s`) on a remote host, e.g. `146.179.131.174`. We can then check our normal speed from the host:
+
+```
+iperf -c 146.179.131.174
+```
+
+This shows something like:
+
+```
+...
+[ ID] Interval       Transfer     Bandwidth
+[  3]  0.0-10.0 sec   872 MBytes   731 Mbits/sec
+```
+
+Now we run the same from within the namespace:
+
+```
+sudo ip netns exec faasm1 iperf -c 146.179.131.174
+```
+
+And get the following:
+
+```
+...
+
+```
