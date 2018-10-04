@@ -14,9 +14,23 @@ Thread-level support for CPU isolation is available in both V1 and V2 of cgroup 
 
 ## Network
 
-To isolate networking we can take an approach similar to that used in LXC to isolate containers. Each function has its own virtual network interface and operates in its own network namespace. These namespaces can be set up in advanced and used across different function invocations.
+To isolate networking we can user a combination of network namespaces, virtual interfaces and standard Linux traffic shaping tools. 
 
-To control network usage we can use the `net_cls` cgroup and `tc`. Threads operating in a given cgroup have all their packets marked with a class ID determined by that group. `tc` classes can then be used to limit the usage of each cgroup.
+Each function:
+
+- Executes in its own network namespace
+- This namespace has an associated pair of virtual interfaces (one inside handling ingress/egress and one outside handling egress/ingress)
+- Both interfaces have traffic shaping rules set with `tc`
+
+The traffic shaping is possible because all kinds of traffic are seen as _egress_ on one of the interfaces:
+
+```
+# Egress (i.e. egress on veth_peer and ingress on veth)
+user_code -> veth_peer -> | namespace | -> veth -> eth0 -> network
+
+# Ingress (i.e. egress on veth and ingress on veth_peer)
+user_code <- veth_peer <- | namespace | <- veth <- eth0 <- network
+```
 
 ## Other I/O
 
