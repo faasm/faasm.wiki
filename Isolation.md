@@ -14,7 +14,9 @@ Thread-level support for CPU isolation is available in both V1 and V2 of cgroup 
 
 ## Network
 
-To isolate networking we can take an approach similar to that used in LXC to isolate containers. Each function has its own virtual network interface and operates in its own network namespace. These namespaces can be reused across different function invocations if necessary. 
+To isolate networking we can take an approach similar to that used in LXC to isolate containers. Each function has its own virtual network interface and operates in its own network namespace. These namespaces can be set up in advanced and used across different function invocations.
+
+To control network usage we can use the `net_cls` cgroup and `tc`. Threads operating in a given cgroup have all their packets marked with a class ID determined by that group. `tc` classes can then be used to limit the usage of each cgroup.
 
 ## Other I/O
 
