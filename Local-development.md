@@ -2,15 +2,15 @@ Below are instructions for building, testing and developing.
 
 The local development process is a bit rough around the edges at the moment but can be improved in future.
 
-## Ansible 
+## Tooling 
 
-[Ansible](https://www.ansible.com/) is required to deploy and set up the project. The easiest way to install is to use the Python package manager, `pip`:
+Python, [Ansible](https://www.ansible.com/) and [Invoke](http://docs.pyinvoke.org/en/1.2/index.html) are required to deploy and set up the project. The easiest way to install all of them is as follows:
 
 ```
+sudo apt-get install python-dev python-pip python3-dev python3-pip
 sudo pip install -U ansible
+sudo pip3 install invoke
 ```
-
-Make sure you have version >2.6
 
 ## Networking
 
@@ -21,10 +21,10 @@ First of all we want't to ensure consistent interface naming (`eth0` etc.) so yo
 - Edit `/etc/default/grub` and add `net.ifnames=0 biosdevname=0` to `GRUB_CMDLINE_LINUX_DEFAULT`
 - Run `sudo update-grub`
 
-We then need to configure some network interfaces and namespaces. This is done via a make target:
+We then need to configure some network interfaces and namespaces:
 
 ```
-make setup-network
+inv setup-network
 ```
 
 ## Submodules
@@ -45,18 +45,18 @@ If you want to make changes to submodules and push, you need to do the following
 
 ## Libraries
 
-Faasm has various library dependencies that can be installed with Ansible using the relevant `make` target:
+Faasm has various library dependencies that can be installed using:
 
 ```
-make setup-libs
+inv setup-libs
 ```
 
 ## Protobuf
 
-Faasm depends on protobuf which can be a bit of a hassle to install. First of all you can try the make target:
+Faasm depends on protobuf which can be a bit of a hassle to install. First of all you can try the task:
 
 ```
-make setup-protobuf
+inv setup-protobuf
 ```
 
 If there are any issue you need to remove every trace of protobuf on your system before reinstalling.
@@ -72,10 +72,10 @@ Avoid trying to do this with `apt` as it can accidentally delete a whole load of
 ## Clang
 
 So far Faasm has only been built with clang (although there's no reason not to use something else).
-There's a make target for installing clang at:
+There's a task for installing clang at:
 
 ```
-make setup-clang
+inv setup-clang
 ```
 
 ## Redis
