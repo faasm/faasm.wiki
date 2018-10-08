@@ -25,7 +25,7 @@ curl -X POST http://<endpoint_ip>:8080/f/simon/echo/ -d "hello world"
 Deployment to Kubernetes is handled via the make target:
 
 ```
-make setup-k8
+inv setup-k8
 ```
 
 ## Function storage
