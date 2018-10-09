@@ -58,6 +58,12 @@ For now we just don't implement many I/O-related syscalls, but this may change i
 
 To test network rate limiting we want to check both ingress and egress. To do both we can use `iperf3` (_not_ `iperf`).
 
+_You must have at least one public nameserver listed in `/etc/resolv.conf`_, e.g.
+
+```
+nameserver   8.8.8.8
+```
+
 First of all we want to check that the `tc` rules are set up:
 
 ```
