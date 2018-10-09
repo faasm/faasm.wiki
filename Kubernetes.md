@@ -1,3 +1,5 @@
+# Set-up and usage
+
 Faasm can be deployed to Kubernetes to create a distributed set-up. The configuration files are found in the `k8s`
 directory. This has the following components:
 
@@ -20,15 +22,30 @@ You can then hit one of the dummy functions with:
 curl -X POST http://<endpoint_ip>:8080/f/simon/echo/ -d "hello world"
 ```
 
-## Deploying to Kubernetes
-
-Deployment to Kubernetes is handled via the make target:
-
-```
-inv setup-k8
-```
-
 ## Function storage
 
 Clearly all worker pods need access to the WASM function files. For now these are held on an NFS share hosted on the master Kubernetes node. This could be replaced by an object store in future.
 
+# Isolation and privileges
+
+Faasm uses namespaces and cgroups to achieve isolation, therefore containers running Faasm workers need privileges that they don't otherwise have. The current solution to this is to run containers in `privileged` mode. This gives the containers a lot of privileges on the host machine, something that could be improved in future (i.e. selecting the minimal set of privileges and only applying them).
+
+## CGroup hierarchy
+
+The cgroup hierarchy within the container itself looks as if it were on its own. On the host it looks something like this:
+
+```
+/sys/fs/cgroup/
+|
+|-- cpu
+    |-- docker
+        |-- <container 1>
+            |-- cpu
+                |-- faasm
+                    |-- tasks (function thread IDs in here)
+        |-- <container 2>
+            |-- cpu
+                |-- faasm
+                    |-- tasks (function thread IDs in here)
+        ...
+```
