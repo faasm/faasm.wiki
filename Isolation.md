@@ -10,7 +10,21 @@ By accepting only functions that can be compiled to WebAssembly, we can rule out
 
 Linux cgroup supports process-level and thread-level CPU control and accounting. They can be enlisted to ensure fair access to CPU resource between functions sharing a Faasm node. Basic cgroup CPU limiting can ensure that _all user functions get a fair share of the CPU resource on the machine_. This means that if a box is resource constrained, all functions running there will be restricted equally.
 
-Thread-level support for CPU isolation is available in both V1 and V2 of cgroup although V2 achieves it differently and is arguably a bit cleaner. Unfortunately Docker doesn't work with V2 at the time of writing.
+### CGroup structure
+
+Given that we may have multiple worker processes (each running their own set of threads) on the same physical host, we need a CGroup hierarchy that looks something like:
+
+```
+/sys/fs/cgroup/
+|
+|-- cpu
+    |-- faasm
+        |-- <worker/container A>
+            |-- tasks (thread 1, thread 2 etc.)
+        |-- <worker/container B>
+            |-- tasks (thread 1, thread 2 etc.)
+        ...
+```
 
 ## Network
 
