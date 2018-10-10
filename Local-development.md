@@ -24,6 +24,13 @@ inv tools
 /toolchain/bin/clang -v
 ```
 
+You can run the normal `inv` tasks from inside this container, e.g. to compile `libcurl`:
+
+```
+# From inside the tools container
+inv lib curl
+```
+
 ## Submodules
 
 Faasm relies on some submodules which may need to be updated when you first clone this project:
