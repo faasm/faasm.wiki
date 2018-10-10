@@ -12,6 +12,18 @@ sudo pip install -U ansible
 sudo pip3 install invoke
 ```
 
+### Wasm Toolchain
+
+A Dockerised wasm toolchain is already configured. To enter a container with these tools you can run the following:
+
+```
+# Start the container
+inv tools
+
+# Check clang works
+/toolchain/bin/clang -v
+```
+
 ## Submodules
 
 Faasm relies on some submodules which may need to be updated when you first clone this project:
