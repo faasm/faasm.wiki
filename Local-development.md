@@ -12,36 +12,14 @@ sudo pip install -U ansible
 sudo pip3 install invoke
 ```
 
-## Networking
-
-### Set-up
-
-First of all we want't to ensure consistent interface naming (`eth0` etc.) so you need to:
-
-- Edit `/etc/default/grub` and add `net.ifnames=0 biosdevname=0` to `GRUB_CMDLINE_LINUX_DEFAULT`
-- Run `sudo update-grub`
-
-We then need to configure some network interfaces and namespaces:
-
-```
-inv setup-network
-```
-
 ## Submodules
 
-Faasm relies on some submodule which may need to be updated or cloned
+Faasm relies on some submodules which may need to be updated when you first clone this project:
 
 ```
-# Update submodules
-git submodule update --remote --init
+git submodule init
+git submodule update
 ```
-
-If you want to make changes to submodules and push, you need to do the following:
-
-- Make the changes in the submodule
-- Change to the submodule directory, commit and push (as if it were a normal repo)
-- Run `git submodule update --remote --merge` in the root of this project
-- Commit and push the root repo
 
 ## Libraries
 
@@ -51,7 +29,7 @@ Faasm has various library dependencies that can be installed using:
 inv setup-libs
 ```
 
-## Protobuf
+### Protobuf
 
 Faasm depends on protobuf which can be a bit of a hassle to install. First of all you can try the task:
 
@@ -101,6 +79,23 @@ cmake --build . --target all
 
 I usually develop through CLion which makes it a lot easier.
 
+## Networking
+
+### Set-up
+
+To set up network namespaces properly we need to ensure consistent interface naming (`eth0` for main public interface). If your public interface is already called `eth0` then you can skip this step.
+
+If your public interface  so you need to:
+
+- Edit `/etc/default/grub` and add `net.ifnames=0 biosdevname=0` to `GRUB_CMDLINE_LINUX_DEFAULT`
+- Run `sudo update-grub`
+
+We then need to configure some network interfaces and namespaces:
+
+```
+inv setup-network
+```
+
 ## Running Locally
 
 Once things are built, you can run a simple local set-up with:
@@ -142,12 +137,22 @@ Currently there are some dummy functions held in the `func` directory. Their com
 
 There are a few Docker images used to make build times quicker:
 
-- `shillaker/cpp-base` - from [this repo](https://github.com/Shillaker/cpp-base), just a base image that includes clang and protobuf (as they're a pain to install)
-- `shillaker/faasm-base` - image extending `cpp-base` with the extra faasm-specific libraries installed
-- `shillaker/faasm-core` - image extending `faasm-base` with the faasm code in place
+- `shillaker/cpp-base` - from [this repo](https://github.com/Shillaker/cpp-base), just a base image that includes clang and protobuf (as they're a pain to install).
+- `shillaker/faasm-base` - extends `cpp-base` and installs the libraries used by faasm.
+- `shillaker/faasm-worker` and `shillaker/faasm-edge` - images used to actually run the application.
 
-If you're just changing code, all you need to rebuild is `faasm-core`. If you change libraries you'll need to rebuild
-`faasm-base` too.
+If you're just changing code, all you need to rebuild is `faasm-worker` or `faasm-edge`. If you change libraries you'll need to rebuild `faasm-base` too. There are `inv` tasks for this:
+
+```
+# Builds base container with libraries
+inv build-base
+
+# Build and push edge/ worker (pushing to Docker hub)
+inv build-edge
+inv build-worker
+inv push-edge
+inv push-worker
+```
 
 ## Tests
 
