@@ -1,5 +1,6 @@
 Welcome to the Faasm wiki. Below are some useful links:
 
+- [Function tips] - notes on writing functions
 - [Local development](local-development) - information on dependencies, building and testing locally.
 - [Isolation](isolation) - discussion of isolation approaches used in the project.
 - [Internals](internals) - more detail on some of the internal workings.
