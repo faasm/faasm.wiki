@@ -1,6 +1,6 @@
 Under the hood we use [WAVM](https://github.com/WAVM/WAVM) to execute WebAssembly. WAVM uses the following approach for executing wasm:
 
-- Take in wasm binary or text format
+- Take in wasm binary
 - Translate into LLVM IR
 - Use LLVM back-end to generate machine code
 
@@ -16,7 +16,7 @@ When a function is invoked:
 - wasm is parsed again (to get all the function definitions, memory regions etc.)
 - Object files are loaded (avoids needing to do the IR -> machine code step again)
 - Memory is instantiated, object files are linked
-- Code is executed
+- Thread is spawned to execute the code
 
 ## Unresolved Imports and Stubs
 
