@@ -1,3 +1,15 @@
+## Architecture
+
+Faasm consists of three main parts:
+
+- An `edge` node which exposes an HTTP endpoint for users to invoke functions
+- A Redis node which acts as a queue for incoming funciton invocations
+- Multiple `worker` nodes which pull invocations off the queue, execute them and write the results back to Redis
+
+Each worker node can handle many concurrent function invocations.
+
+## Function execution
+
 Under the hood we use [WAVM](https://github.com/WAVM/WAVM) to execute WebAssembly. WAVM uses the following approach for executing wasm:
 
 - Take in wasm binary
@@ -18,7 +30,7 @@ When a function is invoked:
 - Memory is instantiated, object files are linked
 - Thread is spawned to execute the code
 
-## Unresolved Imports and Stubs
+### Unresolved Imports and Stubs
 
 Sometimes wasm code contains calls to functions that don't exist (i.e. unresolved imports). In this scenario we generate a "stub" which bombs out if it's called. To hook this into the pipeline outlined above we need to generate object files that can be linked at runtime. 
 
