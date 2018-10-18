@@ -19,7 +19,7 @@ kubectl get service edge --namespace=faasm
 You can then hit one of the dummy functions with:
 
 ```
-curl -X POST http://<endpoint_ip>:8080/f/simon/echo/ -d "hello world"
+curl -X POST http://<endpoint_ip>:8080/f/demo/echo/ -d "hello world"
 ```
 
 ## Function storage
