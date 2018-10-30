@@ -24,11 +24,11 @@ inv tools
 /toolchain/bin/clang -v
 ```
 
-You can run the normal `inv` tasks from inside this container, e.g. to compile `libcurl`:
+You can run the normal `inv` tasks from inside this container, e.g. to compile one of the examples:
 
 ```
 # From inside the tools container
-inv lib curl
+inv compile examples/echo.cpp
 ```
 
 ## Submodules
@@ -147,30 +147,21 @@ To do this you can use the `native_func` CMake target. The steps are:
 - Add any required libraries to `func/CMakeLists.txt` in `target_link_libraries`
 - Build and run the `native_func` target
 
-## Dummy functions
-
-Currently there are some dummy functions held in the `func` directory. Their compiled WASM is also stored in the
-`wasm` directory.
-
 ## Docker images
 
 There are a few Docker images used to make build times quicker:
 
 - `shillaker/cpp-base` - from [this repo](https://github.com/Shillaker/cpp-base), just a base image that includes clang and protobuf (as they're a pain to install).
-- `shillaker/faasm-base` - extends `cpp-base` and installs the libraries used by faasm.
-- `shillaker/faasm-worker` and `shillaker/faasm-edge` - images used to actually run the application.
+- `faasm/worker` and `faasm/edge` - images used to actually run the application.
 
-If you're just changing code, all you need to rebuild is `faasm-worker` or `faasm-edge`. If you change libraries you'll need to rebuild `faasm-base` too. There are `inv` tasks for this:
+These can be rebuilt as follows:
 
 ```
-# Builds base container with libraries
+# Build base container if any changes to WAVM or library dependencies
 inv build-base
 
-# Build and push edge/ worker (pushing to Docker hub)
-inv build-edge
-inv build-worker
-inv push-edge
-inv push-worker
+# Build the containers themselves
+inv build-worker build-edge
 ```
 
 ## Tests
@@ -185,6 +176,6 @@ They require a local Redis instance to pass and cover most of the codebase.
 
 ## Syscalls
 
-Syscall support is determined by the musl port that we use to compile our code. Currently we're using [my fork](https://github.com/Shillaker/musl) of an experimental (but popular).
+To get syscalls working properly, we need to use a [custom musl port](https://github.com/Shillaker/musl) which is a fork of the main experimental wasm musl port.
 
-The mapping of syscalls is done in [this file](https://github.com/Shillaker/musl/blob/wasm-prototype-1/arch/wasm32/syscall_arch.h) in that repo.
+The mapping of syscalls is done in [this file](https://github.com/Shillaker/musl/blob/wasm-prototype-1/arch/wasm32/syscall_arch.h).
