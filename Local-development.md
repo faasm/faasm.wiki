@@ -46,6 +46,8 @@ Faasm has various library dependencies that can be installed using:
 
 ```
 inv setup-libs
+inv setup-catch
+inv setup-eigen
 ```
 
 ### Protobuf
