@@ -56,5 +56,5 @@ The cgroup hierarchy within the container itself looks as if it were on its own.
 
 There are a couple of tweaks required to handle running Redis, as detailed in the [Redis admin docs](https://redis.io/topics/admin).
 
-- Set `vm.overcommit_memory=1` in `/etc/sysctl.conf` (see https://redis.io/topics/admin)
+- Set `vm.overcommit_memory=1` in `/etc/sysctl.conf`
 - Turn off transparent huge pages (add `transparent_hugepage=never` to `GRUB_CMDLINE_LINUX` in `/etc/default/grub` and run `sudo update-grub`)
