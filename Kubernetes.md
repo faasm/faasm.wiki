@@ -52,14 +52,6 @@ The cgroup hierarchy within the container itself looks as if it were on its own.
 
 ## Docker host set-up
 
-### Misc set-up
-
-For namespaces to work properly, the underlying host must have an external nameserver configured, e.g. add this to `/etc/resolv.conf`:
-
-```
-nameserver 8.8.8.8
-```
-
 ### Redis-related set-up
 
 There are a couple of tweaks required to handle running Redis, as detailed in the [Redis admin docs](https://redis.io/topics/admin).
