@@ -51,6 +51,10 @@ Under heavy load, the system may reach a point where all the workers are bound t
 
 There are a couple of edge/ failure cases for this approach which aren't yet covered:
 
+### Request flood
+
+If a given function is requested repeatedly very quickly, every invocation will cause more workers to be requested, as the state of the system has not caught up (i.e. workers will not have had time to bind to the function). This can then cause over-provisioning, where the number of workers breaches the `max_workers` value.
+
 ### Worker dies during scheduling
 
 The size of the function's set and queue needs to be read before the decision is made, _then_ the message is put on the queue. If the worker dies between the initial read and the message write (and it's the last one waiting for that function), then the message will sit there until the next call to that function. This has not yet been observed in practice.
