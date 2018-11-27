@@ -1,6 +1,6 @@
 # Faasm Scheduling
 
-Scheduling is the means by which Faasm manages the resources available for executing functions.
+Scheduling is the means by which Faasm manages which workers execute which functions. The approach taken is similar to that in many other serverless platforms.
 
 ## Concepts
 
@@ -10,24 +10,35 @@ Each of the workers can be in one of three states:
 - `pre-warm` - the runtime has started and loaded the generic components for executing functions.
 - `warm` - the runtime has started and loaded a _specific_ function. It is now bound to that function for the rest of its existence.
 
-The scheduler is a separate process and can send the following messages to workers:
+Workers will always be listening to one of several queues, on which they can receive the following messages:
 
-- `pre-warm` - this tells the worker to get into a `pre-warm` state (i.e. transition from `cold` -> `pre-warm`).
-- `function` - this tells the worker to execute a given function (and bind to it if not already) (i.e. transition from `pre-warm` -> `warm` or remain in `warm` if already there).
-- `kill` - this tells the worker to stop and return its resources to the pool (i.e. transition from `pre-warm` -> `cold` or `warm` -> `cold`).
+- `function_bind` - tells the worker to move to `warm` and bind to the specific function
+- `function_call` - tells the worker to execute a given function
+- `kill` - forces the worker to die after which a new one will take its place
 
-The scheduler makes decisions based on two key parameters:
+Several key parameters determine when state transitions are made:
 
-- `pct_pre_warm` - percentage of workers that should be in the `pre-warm` state
-- `pct_warm` - the maximum percentage of workers that can be in the warm state at any one time
-- `interval` - the interval between iterations of the scheduler
-
-The scheduler will send messages to workers to maintain these percentages where possible.
+- `max_queue_ratio` - the max ratio of queue length to number of `warm` workers for a given function
+- `max_workers` - the max number of workers that can be assigned to a given function
+- `target_pre_warm` - target number of pre-warm workers for the system to maintain
+- `worker_timeout` - the time workers will hang around waiting for repeat `function_call`s
 
 ## Implementation
 
-The approach taken in Faasm relies on two datatypes (both supported in Redis):
+To implement the system we rely on various queues. Each queue has an accompanying set which records which worker is listening to that queue.
 
-- Sets
-- Queues
+### Workers
 
+- Each worker has its own unique ID
+- On start-up, workers check how many `pre-warm` workers there are in the system
+- If there are not enough, they start up, add their ID to the `pre-warm` set and listen on the `pre-warm` queue
+- If there are enough `pre-warm`, they add their ID to the `cold` set and listen on the `cold` queue
+
+When a `pre-warm` or `cold` worker receives a `function_bind` message, it removes its ID from the `pre-warm` or `cold` set, adds it to the `warm` set for that function and begins listening on that function's queue (where it will receive `function_call` messages). It will continue to listen on the function's queue until a repeat call does not arrive within the `worker_timeout`, it dies and a new worker spawns to take its place.
+
+_Function calls_
+
+When a function call is made, the following takes place:
+
+- Check if any `warm` workers exist for that function, if so, add the call to the function's queue
+- If the `queue_ratio` is too high and the number of `warm` workers does not exceed `max_workers`, send a `function_bind` message to the `pre-warm` queue (this should enlist more workers)
