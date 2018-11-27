@@ -46,3 +46,11 @@ When a function call is made, the following takes place:
 ### Killing
 
 Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
+
+## Edge Cases
+
+There are a couple of edge/ failure cases for this approach which aren't yet covered:
+
+### Worker dies during scheduling
+
+The size of the function's set and queue needs to be read before the decision is made, _then_ the message is put on the queue. If the worker dies between the initial read and the message write (and it's the last one waiting for that function), then the message will sit there until the next call to that function. This has not yet been observed in practice.
