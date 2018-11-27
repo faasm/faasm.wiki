@@ -53,7 +53,11 @@ There are a couple of edge/ failure cases for this approach which aren't yet cov
 
 ### Request flood
 
-If a given function is requested repeatedly very quickly, every invocation will cause more workers to be requested, as the state of the system has not caught up (i.e. workers will not have had time to bind to the function). This can then cause over-provisioning, where the number of workers breaches the `max_workers` value.
+If a given function is requested repeatedly very quickly in a single batch, the system may not have caught up by the time the scheduling decision is made, hence every invocation will cause more workers to be added on. 
+
+To mitigate this, when a request to add more workers is made, the scheduler specifies how many workers it think will result from such a request. Before the worker binds to that function, it checks whether the target has already been met. If so, it ignores the request.
+
+In practice this scenario can lead to very small over-provisioning and breaches of the `max_workers` value.
 
 ### Worker dies during scheduling
 
