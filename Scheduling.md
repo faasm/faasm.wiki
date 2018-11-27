@@ -36,7 +36,7 @@ To implement the system we rely on various queues. Each queue has an accompanyin
 
 When a `pre-warm` or `cold` worker receives a `function_bind` message, it removes its ID from the `pre-warm` or `cold` set, adds it to the `warm` set for that function and begins listening on that function's queue (where it will receive `function_call` messages). It will continue to listen on the function's queue until a repeat call does not arrive within the `worker_timeout`, it dies and a new worker spawns to take its place.
 
-_Function calls_
+### Function calls
 
 When a function call is made, the following takes place:
 
