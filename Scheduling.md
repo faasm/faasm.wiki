@@ -42,3 +42,7 @@ When a function call is made, the following takes place:
 
 - Check if any `warm` workers exist for that function, if so, add the call to the function's queue
 - If the `queue_ratio` is too high and the number of `warm` workers does not exceed `max_workers`, send a `function_bind` message to the `pre-warm` queue (this should enlist more workers)
+
+### Killing
+
+TBC
