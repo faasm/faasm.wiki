@@ -12,8 +12,8 @@ Each of the workers can be in one of three states:
 
 Workers will always be listening to one of several queues, on which they can receive the following messages:
 
-- `function_bind` - tells the worker to move to `warm` and bind to the specific function
-- `function_call` - tells the worker to execute a given function
+- `bind` - tells the worker to move to `warm` and bind to the specific function
+- `call` - tells the worker to execute a given function
 - `kill` - forces the worker to die after which a new one will take its place
 
 Several key parameters determine when state transitions are made:
