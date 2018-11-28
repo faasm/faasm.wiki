@@ -10,39 +10,52 @@ Each of the workers can be in one of three states:
 - `pre-warm` - the worker has started and initialised the generic components for executing functions.
 - `warm` - the runtime has started and loaded a _specific_ function. It is now bound to that function for the rest of its existence.
 
-Workers will always be listening to one of several queues, on which they can receive the following messages:
+At any given time, workers will be listening to one of several queues. They can receive the following messages:
 
-- `bind` - tells the worker to move to `warm` and bind to a specific function
-- `call` - tells the worker to execute a given function
-- `kill` - forces the worker to die after which a new one will take its place
+- `pre-warm` - sent to `cold` workers to tell them to warm up
+- `bind` - sent to `pre-warm` workers to tell them to become `warm` for a specific function
+- `call` - sent to `warm` workers to tell them to execute the function to which they're bound
+- `kill` - sent to `warm` workers to tell them to die prematurely (to make room for others)
 
 Several key parameters determine when state transitions are made:
 
 - `max_queue_ratio` - the max ratio of queue length to number of `warm` workers for a given function (a high queue ratio suggests the function does not have enough resource)
 - `max_workers_per_func` - the max number of workers that can be assigned to a given function
+- `max_workers_global` - the max number of workers allowed in the system in all state
 - `target_pre_warm` - target number of pre-warm workers for the system to maintain
 - `worker_timeout` - the time workers will hang around waiting for repeat calls on a given function. If no repeat calls are received, they will return to the `cold`/ `prewarm` pool 
 
 ## Implementation
 
-To implement the system we rely on various queues. Each queue has an accompanying set which records which worker is listening to that queue.
+To implement the system we rely on various queues, each of which has a set of listening workers. The function scheduler will query the set of listeners to help it decide which messages to send down which queues.
 
 ### Workers
 
 - Each worker has its own unique ID
 - On start-up, workers check how many `pre-warm` workers there are in the system
-- If there are not enough, they start up, add their ID to the `pre-warm` set and listen on the `pre-warm` queue
-- If there are enough `pre-warm`, they add their ID to the `cold` set and listen on the `cold` queue
+- If there are not enough, they become `pre-warm` and listen on the `pre-warm` queue
+- If there are enough they remain in a `cold` state and listen on the `cold` queue
 
-When a `pre-warm` or `cold` worker receives a `function_bind` message, it removes its ID from the `pre-warm` or `cold` set, adds it to the `warm` set for that function and begins listening on that function's queue (where it will receive `call` messages). It will continue to listen on the function's queue until a repeat call does not arrive within the `worker_timeout`, it dies and a new worker spawns to take its place.
+The lifecycle of a worker is as follows:
+
+- Enter `cold` state (listen on `cold` queue)
+- Receive `pre-warm` message, load generic runtime components
+- Enter `pre-warm` state (listen on `pre-warm` queue)
+- Receive `bind` message, prepares to execute the given function
+- Enter `warm` state (listen on queue for the given function)
+- Receive zero to many `call` messages, execute the function and remain in `warm` state
+- Continue until either no `call` messages received in `worker_timeout`, or `kill` message received
+- Shut down and return resources (at which point another worker is created)
 
 ### Function calls
 
 When a function call is made, the following takes place:
 
-- Check if any `warm` workers exist for that function, if so, add the call to the function's queue
-- If there are no `warm` workers or the `queue_ratio` is too high, send a `bind` message to the `pre-warm` queue (this should enlist more workers)
-- This will not happen if the number of `warm` workers already exceeds `max_workers_per_func`
+- Add the `call` message to the function's queue
+- Check if `warm` workers exist for that function
+- If there are no `warm` workers, send a `bind` message to the `pre-warm` queue
+- If `warm` workers exist but the `queue_ratio` is too high, also send a `bind` message to the `pre-warm` queue
+- If the number of `warm` workers is greater than or equal to `max_workers_per_func`, send no `bind` messages regardless
 
 ### Killing
 
