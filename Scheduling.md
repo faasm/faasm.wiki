@@ -61,7 +61,7 @@ When a function call is made, the following takes place:
 
 Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
 
-## Edge/ Failure Cases
+## Edge/ failure Cases
 
 There are a couple of weaknesses/ gaps in the current approach:
 
