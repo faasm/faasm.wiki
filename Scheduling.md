@@ -47,9 +47,9 @@ When a function call is made, the following takes place:
 
 Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
 
-## Edge Cases
+## Edge/ Failure Cases
 
-There are a couple of edge/ failure cases for this approach which aren't yet covered:
+There are a couple of weaknesses/ gaps in the current approach:
 
 ### Request flood
 
@@ -59,6 +59,10 @@ To mitigate this, when a request to add more workers is made, the scheduler spec
 
 In practice this scenario can lead to very small over-provisioning and breaches of the `max_workers` value.
 
-### Worker dies during scheduling
+### Worker changes state during scheduling decision
 
 The size of the function's set and queue needs to be read before the decision is made, _then_ the message is put on the queue. If the worker dies between the initial read and the message write (and it's the last one waiting for that function), then the message will sit there until the next call to that function. This has not yet been observed in practice.
+
+### Worker dies unexpectedly 
+
+There is currently no heartbeat/ worker liveness check. This means a worker dying unexpectedly will leave its ID sitting around in the system. In future we could implement a heartbeat/ timeout with forcible removal of worker IDs from the system.
