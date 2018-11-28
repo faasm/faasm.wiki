@@ -62,6 +62,13 @@ When a function call is made, the following takes place:
 
 Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
 
+## Config variations
+
+A couple of extreme variations on the configuration can cause different effects:
+
+- All `pre-warm` - with a very high value for `target_pre_warm` all workers will be `pre-warmed` by default. This is good for performance but consumes more resources.
+- All `cold` - when there are no `pre-warm` workers in the system, every function call with no already `warm` workers will cause a cold start. This impacts performance and responsiveness when scaling out, but does consume less resources during quiet periods. 
+
 ## Drawbacks
 
 There are a couple of weaknesses/ gaps in the current approach:
