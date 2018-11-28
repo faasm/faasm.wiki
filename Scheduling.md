@@ -6,22 +6,22 @@ Scheduling is the means by which Faasm manages which workers execute which funct
 
 Each of the workers can be in one of three states:
 
-- `cold` - the worker has started but not prepared the runtime.
-- `pre-warm` - the runtime has started and loaded the generic components for executing functions.
+- `cold` - the worker has not yet started.
+- `pre-warm` - the worker has started and initialised the generic components for executing functions.
 - `warm` - the runtime has started and loaded a _specific_ function. It is now bound to that function for the rest of its existence.
 
 Workers will always be listening to one of several queues, on which they can receive the following messages:
 
-- `bind` - tells the worker to move to `warm` and bind to the specific function
+- `bind` - tells the worker to move to `warm` and bind to a specific function
 - `call` - tells the worker to execute a given function
 - `kill` - forces the worker to die after which a new one will take its place
 
 Several key parameters determine when state transitions are made:
 
-- `max_queue_ratio` - the max ratio of queue length to number of `warm` workers for a given function
-- `max_workers` - the max number of workers that can be assigned to a given function
+- `max_queue_ratio` - the max ratio of queue length to number of `warm` workers for a given function (a high queue ratio suggests the function does not have enough resource)
+- `max_workers_per_func` - the max number of workers that can be assigned to a given function
 - `target_pre_warm` - target number of pre-warm workers for the system to maintain
-- `worker_timeout` - the time workers will hang around waiting for repeat `function_call`s
+- `worker_timeout` - the time workers will hang around waiting for repeat calls on a given function. If no repeat calls are received, they will return to the `cold`/ `prewarm` pool 
 
 ## Implementation
 
@@ -34,14 +34,15 @@ To implement the system we rely on various queues. Each queue has an accompanyin
 - If there are not enough, they start up, add their ID to the `pre-warm` set and listen on the `pre-warm` queue
 - If there are enough `pre-warm`, they add their ID to the `cold` set and listen on the `cold` queue
 
-When a `pre-warm` or `cold` worker receives a `function_bind` message, it removes its ID from the `pre-warm` or `cold` set, adds it to the `warm` set for that function and begins listening on that function's queue (where it will receive `function_call` messages). It will continue to listen on the function's queue until a repeat call does not arrive within the `worker_timeout`, it dies and a new worker spawns to take its place.
+When a `pre-warm` or `cold` worker receives a `function_bind` message, it removes its ID from the `pre-warm` or `cold` set, adds it to the `warm` set for that function and begins listening on that function's queue (where it will receive `call` messages). It will continue to listen on the function's queue until a repeat call does not arrive within the `worker_timeout`, it dies and a new worker spawns to take its place.
 
 ### Function calls
 
 When a function call is made, the following takes place:
 
 - Check if any `warm` workers exist for that function, if so, add the call to the function's queue
-- If the `queue_ratio` is too high and the number of `warm` workers does not exceed `max_workers`, send a `function_bind` message to the `pre-warm` queue (this should enlist more workers)
+- If there are no `warm` workers or the `queue_ratio` is too high, send a `bind` message to the `pre-warm` queue (this should enlist more workers)
+- This will not happen if the number of `warm` workers already exceeds `max_workers_per_func`
 
 ### Killing
 
