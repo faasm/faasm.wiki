@@ -55,7 +55,7 @@ When a function call is made, the following takes place:
 - Check if `warm` workers exist for that function
 - If there are no `warm` workers, send a `bind` message to the `pre-warm` queue and an associated `pre-warm` message to the `cold` queue
 - Do the same if there are `warm` workers but the `queue_ratio` for that function is too high
-- If the number of `warm` workers is greater than or equal to `max_workers_per_func`, send no `bind` messages regardless
+- If the number of `warm` workers is greater than or equal to `max_workers_per_func`, send no extra messages regardless of the `queue_ratio`
 
 ### Killing
 
