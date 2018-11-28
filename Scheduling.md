@@ -41,7 +41,8 @@ The lifecycle of a worker is as follows:
 - Enter `cold` state (listen on `cold` queue)
 - Receive `pre-warm` message, load generic runtime components
 - Enter `pre-warm` state (listen on `pre-warm` queue)
-- Receive `bind` message, prepares to execute the given function
+- Receive `bind` message, prepare to execute the given function
+- Send `pre-warm` message to `cold` queue to request cold worker to fill the gap
 - Enter `warm` state (listen on queue for the given function)
 - Receive zero to many `call` messages, execute the function and remain in `warm` state
 - Continue until either no `call` messages received in `worker_timeout`, or `kill` message received
@@ -61,7 +62,7 @@ When a function call is made, the following takes place:
 
 Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
 
-## Edge/ failure Cases
+## Drawbacks
 
 There are a couple of weaknesses/ gaps in the current approach:
 
