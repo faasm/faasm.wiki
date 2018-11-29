@@ -27,11 +27,10 @@ Several key parameters determine when state transitions are made:
 
 ## Implementation
 
-To implement the system we rely on various queues, each of which has a set of listening workers. The function scheduler will query the set of listeners to help it decide which messages to send down which queues.
+To implement the system we rely on various queues, each of which has a count of the number of listening workers. The function scheduler will query this count to help it decide which messages to send down which queues.
 
 ### Workers
 
-- Each worker has its own unique ID
 - On start-up, workers check how many `pre-warm` workers there are in the system
 - If there are not enough, they become `pre-warm` and listen on the `pre-warm` queue
 - If there are enough they remain in a `cold` state and listen on the `cold` queue
@@ -73,18 +72,8 @@ A couple of extreme variations on the configuration can cause different effects:
 
 There are a couple of weaknesses/ gaps in the current approach:
 
-### Request flood
+### Race conditions
 
-If a given function is requested repeatedly very quickly in a single batch, the system may not have caught up by the time the scheduling decision is made, hence every invocation will cause more workers to be added on. 
+If a given function is requested repeatedly very quickly in a single batch, there is a chance of race conditions on the counters associated with each queue. This is also true if a worker unexpectedly dies within a very small time window. The code is written to minimise the chance of race conditions and the risk is small, however, it can lead to some slight over-/under-provisioning.
 
-To mitigate this, when a request to add more workers is made, the scheduler specifies how many workers it think will result from such a request. Before the worker binds to that function, it checks whether the target has already been met. If so, it ignores the request.
-
-In practice this scenario can lead to very small over-provisioning and breaches of the `max_workers` value.
-
-### Worker changes state during scheduling decision
-
-The size of the function's set and queue needs to be read before the decision is made, _then_ the message is put on the queue. If the worker dies between the initial read and the message write (and it's the last one waiting for that function), then the message will sit there until the next call to that function. This has not yet been observed in practice.
-
-### Worker dies unexpectedly 
-
-There is currently no heartbeat/ worker liveness check. This means a worker dying unexpectedly will leave its ID sitting around in the system. In future we could implement a heartbeat/ timeout with forcible removal of worker IDs from the system.
+This small risk is much more preferable to introducing system-wide locking on the scheduling state, especially given that the system will self-correct in a fairly short period of time.
