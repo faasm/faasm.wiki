@@ -17,11 +17,14 @@ At any given time, workers will be listening to one of several queues. They can 
 - `call` - sent to `warm` workers to tell them to execute the function to which they're bound
 - `kill` - sent to `warm` workers to tell them to die prematurely (to make room for others)
 
-Several key parameters determine when state transitions are made:
+The two most important parameters that control scheduling behaviour are:
 
-- `max_queue_ratio` - the max ratio of queue length to number of `warm` workers for a given function (a high queue ratio suggests the function does not have enough resource)
+- `max_queue_ratio` - the max allowable ratio of queued functions to number of `warm` workers for a given function (a high queue ratio suggests the function does not have enough resource)
 - `max_workers_per_func` - the max number of workers that can be assigned to a given function
-- `max_workers_global` - the max number of workers allowed in the system in all state
+
+There are some secondary parameters that also take part:
+
+- `max_workers_global` - the max number of workers allowed in the system in all states
 - `target_pre_warm` - target number of pre-warm workers for the system to maintain
 - `worker_timeout` - the time workers will hang around waiting for repeat calls on a given function. If no repeat calls are received, they will return to the `cold`/ `prewarm` pool 
 
@@ -40,26 +43,27 @@ The lifecycle of a worker is as follows:
 - Enter `cold` state (listen on `cold` queue)
 - Receive `pre-warm` message, load generic runtime components
 - Enter `pre-warm` state (listen on `pre-warm` queue)
-- Receive `bind` message, prepare to execute the given function
-- Send `pre-warm` message to `cold` queue to request cold worker to fill the gap
+- Receive `bind` message, prepare to execute a specific function
 - Enter `warm` state (listen on queue for the given function)
 - Receive zero to many `call` messages, execute the function and remain in `warm` state
 - Continue until either no `call` messages received in `worker_timeout`, or `kill` message received
 - Shut down and return resources (at which point another worker is created)
+
+When the worker transitions from `pre-warm` to `warm`, a message is sent to the `cold` queue to tell a cold worker to fill the gap.
 
 ### Function calls
 
 When a function call is made, the following takes place:
 
 - Add the `call` message to the function's queue
-- Check if `warm` workers exist for that function
-- If there are no `warm` workers, send a `bind` message to the `pre-warm` queue and an associated `pre-warm` message to the `cold` queue
+- Check how many `warm` workers exist for that function
+- If there are no `warm` workers, send a `bind` message to the `pre-warm` queue to enlist one
 - Do the same if there are `warm` workers but the `queue_ratio` for that function is too high
-- If the number of `warm` workers is greater than or equal to `max_workers_per_func`, send no extra messages regardless of the `queue_ratio`
+- Do nothing if the number of `warm` workers is greater than or equal to `max_workers_per_func`, regardless of the `queue_ratio`
 
 ### Killing
 
-Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. The mechanism for this is TBC.
+Under heavy load, the system may reach a point where all the workers are bound to functions. In this scenario, we need to start killing workers to make room for new ones. 
 
 ## Config variations
 
@@ -68,12 +72,6 @@ A couple of extreme variations on the configuration can cause different effects:
 - All `pre-warm` - with a very high value for `target_pre_warm` all workers will be `pre-warmed` by default. This is good for performance but consumes more resources.
 - All `cold` - when there are no `pre-warm` workers in the system, every function call with no already `warm` workers will cause a cold start. This impacts performance and responsiveness when scaling out, but does consume less resources during quiet periods. 
 
-## Drawbacks
+## Race Conditions
 
-There are a couple of weaknesses/ gaps in the current approach:
-
-### Race conditions
-
-If a given function is requested repeatedly very quickly in a single batch, there is a chance of race conditions on the counters associated with each queue. This is also true if a worker unexpectedly dies within a very small time window. The code is written to minimise the chance of race conditions and the risk is small, however, it can lead to some slight over-/under-provisioning.
-
-This small risk is much more preferable to introducing system-wide locking on the scheduling state, especially given that the system will self-correct in a fairly short period of time.
+To avoid race conditions in this scheme, some key sets of operations are executed by Redis atomically using [Redis scripting](https://redis.io/commands/eval).
