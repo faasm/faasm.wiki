@@ -18,13 +18,15 @@ This is implemented with the following operations which each has a different app
 - Full pull
 - Full push
 
-Other operations are allowed to happen lock free:
+Other operations are allowed to happen concurrently (when none of the above are happening):
 
+- Full read
 - Partial write
-- Partial read
+- Partial pull
 - Partial push
+- Partial read
 
-Pushing to the remote storage happens on a schedule, determined by the `PUSH_INTERVAL`.
+Pushing to the remote storage happens on a schedule, determined by the `PUSH_INTERVAL`. Whether a partial or a full push is done depends on what writes have been performed since the last push.
 
 Pulling from remote happens on the first read, as well as subsequent reads if the value has not been read from the remote for more than the `STALE_THRESHOLD`.
 
