@@ -12,14 +12,17 @@ Because all Faasm functions on a given node run as separate threads in the same 
 
 All reads and writes interact with the local copy of the function state, with a background process pushing to and pulling from the remote storage.
 
-This is implemented with the following operations which each has a different approach to locking the local copy of the state:
+This is implemented with the following operations which each has a different approach to locking the local copy of the state. The following operations happen with a full lock:
 
-- Writing a full value locally - unique lock (no concurrent reads or writes)
-- Writing a partial value - lock-free 
-- Reading a full value - shared lock (concurrent reads but no writes)
-- Reading a partial value - lock free
-- Pushing to remote - shared lock (concurrent reads but no writes)
-- Pulling from remote - unique lock (no concurrent reads or writes)
+- Full write
+- Pulling from remote
+
+Other operations are allowed to happen lock free:
+
+- Partial write
+- Read
+- Partial read
+- Pushing to remote
 
 Pushing to the remote storage happens on a schedule, determined by the `PUSH_INTERVAL`.
 
