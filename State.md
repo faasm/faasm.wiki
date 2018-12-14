@@ -20,7 +20,7 @@ This is implemented with the following operations which each has a different app
 Other operations are allowed to happen lock free:
 
 - Partial write
-- Read
+- Full read
 - Partial read
 - Pushing to remote
 
