@@ -30,4 +30,4 @@ Pushing to the remote storage happens on a schedule, determined by the `PUSH_INT
 
 Pulling from remote happens on the first read, as well as subsequent reads if the value has not been read from the remote for more than the `STALE_THRESHOLD`.
 
-Values drop out of the local state when they haven't been read from or written to for a given timeout, this is controlled with the `CLEAR_THRESHOLD`.
+Values drop out of the local state when they haven't been read from or written to for a given timeout, this is controlled with the `IDLE_THRESHOLD`.
