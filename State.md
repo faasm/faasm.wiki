@@ -15,14 +15,14 @@ All reads and writes interact with the local copy of the function state, with a 
 This is implemented with the following operations which each has a different approach to locking the local copy of the state. The following operations happen with a full lock:
 
 - Full write
-- Pulling from remote
+- Full pull
+- Full push
 
 Other operations are allowed to happen lock free:
 
 - Partial write
-- Full read
 - Partial read
-- Pushing to remote
+- Partial push
 
 Pushing to the remote storage happens on a schedule, determined by the `PUSH_INTERVAL`.
 
