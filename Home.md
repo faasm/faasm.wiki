@@ -5,4 +5,5 @@ Welcome to the Faasm wiki. Below are some useful links:
 - [Isolation](isolation) - discussion of isolation approaches used in the project.
 - [Kubernetes](kubernetes) - information on deploying to Kubernetes.
 - [Local development](local-development) - information on dependencies, building and testing locally.
-- [Scheduling](scheduling) - description of scheduling approach
+- [Scheduling](scheduling) - description of scheduling approach.
+- [State](state) - details on how state is handled.
