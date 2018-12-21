@@ -1,6 +1,6 @@
-Faasm functions all have access to a key-value store for handling shared state.
+Faasm functions all have access to a key-value store for handling shared data.
 
-Each of the values in this store are also addressable, so partial reads/ writes can be made. This is useful for handling big chunks of data and implementing parallelisable lock-free algorithms.
+Each of the values in this store are also addressable, so partial reads/ writes can be made. This is useful for handling big chunks of data and implementing certain parallelisable lock-free algorithms.
 
 To allow for high read/write throughput Faasm nodes manage a local state cache which is eventually consistent with the shared remote state. 
 
