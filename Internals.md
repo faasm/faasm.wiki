@@ -6,6 +6,7 @@ Faasm consists of three main parts:
 - A Redis instance which handles queueing of incoming functions and tracking the overall system state
 - A second Redis instance which holds the system-wide shared state
 - One or more `worker` nodes which listen for and execute function calls from the relevant queues.
+- A single `upload` node which handles uploading of functions and state data
 
 Each worker node has a single runtime process with many execution threads, each of which executes one function at a time. 
 
