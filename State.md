@@ -8,4 +8,4 @@ As well as standard "synchronous" interaction with remote state, Faasm functions
 
 Because all Faasm functions on a given node run as separate threads in the same process, we can allow them to share regions of memory. This is done by mapping pages of a given module's virtual memory, onto a shared region of memory common to all functions on that box. 
 
-### TODO: finish
+### TODO: finish this page...
