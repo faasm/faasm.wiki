@@ -1,6 +1,6 @@
-## Useful extras
+## Libfaasm
 
-There are some more useful bits of code to be found in the `include/faasm` directory. These include:
+Libfaasm is the client-side library against which functions are compiled to allow interaction with Faasm. This includes the main `faasm.h` header, as well as some utilities for interacting with the system. These include:
 
 - `counter.h` - abstractions to handle counters in shared state
 - `matrix.h` - abstractions to handle reading/ writing matrices from state
