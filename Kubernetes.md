@@ -8,6 +8,7 @@ directory. This has the following components:
 - A `redis-queue` pod 
 - A `redis-state` pod
 - Multiple `worker` pods
+- An `upload` pod
 - A system-wide `ConfigMap` to hold environment variables
 
 ## Using a Kubernetes deployment
