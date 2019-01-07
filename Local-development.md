@@ -1,6 +1,4 @@
-Below are instructions for building, testing and developing.
-
-The local development process is a bit rough around the edges at the moment but can be improved in future.
+Below are instructions for building, testing and developing. The local development process is a bit rough around the edges at the moment but can be improved in future.
 
 ## Tooling 
 
@@ -12,7 +10,7 @@ sudo pip install -U ansible
 sudo pip3 install invoke
 ```
 
-### Wasm Toolchain
+### wasm Toolchain
 
 A Dockerised wasm toolchain is already configured. To enter a container with these tools you can run the following:
 
@@ -24,16 +22,16 @@ inv tools
 /toolchain/bin/clang -v
 ```
 
-You can run the normal `inv` tasks from inside this container, e.g. to compile one of the examples:
+You can run the normal `inv` tasks from inside this container, e.g. to build libfaasm you can run
 
 ```
-# From inside the tools container
-inv compile examples/echo.cpp
+# From inside the tools
+inv libfaasm
 ```
 
 ## Submodules
 
-Faasm relies on some submodules which may need to be updated when you first clone this project:
+Faasm relies on WAVM as a git submodule, which will need to be updated when you first clone this project:
 
 ```
 git submodule init
@@ -45,9 +43,11 @@ git submodule update
 Faasm has various library dependencies that can be installed using:
 
 ```
-inv setup-libs
 inv setup-catch
 inv setup-eigen
+inv setup-libs
+inv setup-pistache
+inv setup-spdlog
 ```
 
 ### Protobuf
@@ -79,8 +79,7 @@ inv setup-clang
 
 ## Redis
 
-At the moment Faasm uses Redis for messaging between the edge and worker nodes. For running locally you'll need to
-install it on your machine:
+For running faasm locally you'll need to install Redis:
 
 ```
 sudo apt install redis-server redis-tools
@@ -98,8 +97,6 @@ cmake -DCMAKE_CXX_COMPILER=/usr/bin/clang++ -DCMAKE_C_COMPILER=/usr/bin/clang -D
 cmake --build . --target all
 ```
 
-I usually develop through CLion which makes it a lot easier.
-
 ## Networking
 
 ### Set-up
@@ -114,7 +111,15 @@ If your public interface  so you need to:
 We then need to configure some network interfaces and namespaces:
 
 ```
-inv setup-network
+inv setup-namespaces
+```
+
+## Cgroups
+
+To run locally you will need to have the relevant cgroups in place. To do this, you can run:
+
+```
+inv setup-cgroup
 ```
 
 ## Running Locally
@@ -136,25 +141,12 @@ The `FUNC_ROOT` is where Faasm will look for function files. For a function call
 `simon` the `.wasm` file should be found at `$FUNC_ROOT/wasm/simon/dummy/function.wasm`. When you upload a function
 this is where it will get placed too.
 
-## Running Faasm Functions Natively
-
-To aid debugging, it's easiest to run functions outside of Faasm, i.e. compile the C code on your machine
-and execute it natively. By doing this you can make sure your function works in a normal environment before
-compiling it to wasm.
-
-To do this you can use the `native_func` CMake target. The steps are:
-
-- Put your function file into the `func` directory
-- Set `FAASM_FUNCTION` to your function file in `func/CMakeLists.txt`
-- Add any required libraries to `func/CMakeLists.txt` in `target_link_libraries`
-- Build and run the `native_func` target
-
 ## Docker images
 
 There are a few Docker images used to make build times quicker:
 
 - `shillaker/cpp-base` - from [this repo](https://github.com/Shillaker/cpp-base), just a base image that includes clang and protobuf (as they're a pain to install).
-- `faasm/worker` and `faasm/edge` - images used to actually run the application.
+- `faasm/worker`, `faasm/upload` and `faasm/edge` - images used to actually run the application.
 
 These can be rebuilt as follows:
 
@@ -163,7 +155,7 @@ These can be rebuilt as follows:
 inv build-base
 
 # Build the containers themselves
-inv build-worker build-edge
+inv build-worker build-edge build-upload
 ```
 
 ## Tests
@@ -173,8 +165,6 @@ The tests can be found in the `test` directory and executed by running:
 ```
 ./build/bin/tests
 ```
-
-They require a local Redis instance to pass and cover most of the codebase.
 
 ## Syscalls
 
