@@ -39,3 +39,5 @@ When an edge node receives a request, it does the following:
 - If it's zero, pick a worker host at random and send a message to the `prewarm` queue of that worker.
 - If it's non-zero, pick a host that has already handled that function, and send a message to the `prewarm` queue of that worker.
 - If none of the hosts that already handle the function have capacity, pick a new one at random.
+
+### TODO: finish this page...
