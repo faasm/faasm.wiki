@@ -1,1 +1,1 @@
-Welcome to the Faasm wiki. Please follow the links -> 
+Please see the `docs` folder for more info on the project.
